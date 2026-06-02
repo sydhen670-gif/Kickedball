@@ -1,0 +1,206 @@
+-- Kick a Lucky Blocks - MC Premium Engine (Plural Fix)
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local player = Players.LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui")
+
+-- ─── 1. CORE CONTAINER ─────────────────────────────────────────────────
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "MCEternalEngine"
+ScreenGui.ResetOnSpawn = false
+ScreenGui.Parent = playerGui
+
+-- ─── 2. "MC" FLOATING TOGGLE LOGO BUTTON ───────────────────────────────
+local MCButton = Instance.new("TextButton")
+MCButton.Name = "MCButton"
+MCButton.Size = UDim2.new(0, 55, 0, 55)
+MCButton.Position = UDim2.new(0, 20, 0, 120)
+MCButton.BackgroundColor3 = Color3.fromRGB(30, 30, 35)
+MCButton.Text = "MC"
+MCButton.TextColor3 = Color3.fromRGB(255, 190, 0)
+MCButton.Font = Enum.Font.GothamBold
+MCButton.TextSize = 18
+MCButton.Parent = ScreenGui
+
+local MCCorner = Instance.new("UICorner")
+MCCorner.CornerRadius = UDim.new(0, 50)
+MCCorner.Parent = MCButton
+
+local MCStroke = Instance.new("UIStroke")
+MCStroke.Color = Color3.fromRGB(255, 190, 0)
+MCStroke.Thickness = 2
+MCStroke.Parent = MCButton
+
+-- ─── 3. MAIN WINDOW FRAME ──────────────────────────────────────────────
+local MainFrame = Instance.new("Frame")
+MainFrame.Name = "MainFrame"
+MainFrame.Size = UDim2.new(0, 310, 0, 380)
+MainFrame.Position = UDim2.new(0.5, -155, 0.4, -190)
+MainFrame.BackgroundColor3 = Color3.fromRGB(15, 15, 18)
+MainFrame.BorderSizePixel = 0
+MainFrame.Active = true
+MainFrame.Visible = true
+MainFrame.Parent = ScreenGui
+
+local MainCorner = Instance.new("UICorner")
+MainCorner.CornerRadius = UDim.new(0, 12)
+MainCorner.Parent = MainFrame
+
+local HeaderBar = Instance.new("Frame")
+HeaderBar.Size = UDim2.new(1, 0, 0, 42)
+HeaderBar.BackgroundColor3 = Color3.fromRGB(24, 24, 30)
+HeaderBar.BorderSizePixel = 0
+HeaderBar.Parent = MainFrame
+
+local HeaderCorner = Instance.new("UICorner")
+HeaderCorner.CornerRadius = UDim.new(0, 12)
+HeaderCorner.Parent = HeaderBar
+
+local Title = Instance.new("TextLabel")
+Title.Size = UDim2.new(1, -20, 1, 0)
+Title.Position = UDim2.new(0, 15, 0, 0)
+Title.BackgroundTransparency = 1
+Title.Text = "⚙️ MC ENGINE — LUCKY BLOCKS"
+Title.TextColor3 = Color3.fromRGB(255, 255, 255)
+Title.Font = Enum.Font.GothamBold
+Title.TextSize = 13
+Title.TextXAlignment = Enum.TextXAlignment.Left
+Title.Parent = HeaderBar
+
+local ContentScroll = Instance.new("ScrollingFrame")
+ContentScroll.Size = UDim2.new(1, 0, 1, -45)
+ContentScroll.Position = UDim2.new(0, 0, 0, 45)
+ContentScroll.BackgroundTransparency = 1
+ContentScroll.BorderSizePixel = 0
+ContentScroll.CanvasSize = UDim2.new(0, 0, 0, 0)
+ContentScroll.AutomaticCanvasSize = Enum.AutomaticCanvasSize.Y
+ContentScroll.ScrollBarThickness = 4
+ContentScroll.Parent = MainFrame
+
+local UIList = Instance.new("UIListLayout")
+UIList.Padding = UDim.new(0, 10)
+UIList.HorizontalAlignment = Enum.HorizontalAlignment.Center
+UIList.SortOrder = Enum.SortOrder.LayoutOrder
+UIList.Parent = ContentScroll
+
+-- ─── 4. MOBILE INTERACTIVE TOUCH-DRAG LOGIC ────────────────────────────
+local dragging, dragInput, dragStart, startPos
+
+local function update(input)
+	local delta = input.Position - dragStart
+	MainFrame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+end
+
+MainFrame.InputBegan:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+		dragging = true
+		dragStart = input.Position
+		startPos = MainFrame.Position
+		input.Changed:Connect(function()
+			if input.UserInputState == Enum.UserInputState.End then dragging = false end
+		end)
+	end
+end)
+
+MainFrame.InputChanged:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+		dragInput = input
+	end
+end)
+
+UserInputService.InputChanged:Connect(function(input)
+	if input == dragInput and dragging then update(input) end
+end)
+
+MCButton.MouseButton1Click:Connect(function()
+	MainFrame.Visible = not MainFrame.Visible
+	MCStroke.Color = MainFrame.Visible and Color3.fromRGB(255, 190, 0) or Color3.fromRGB(120, 120, 130)
+end)
+
+local function createMenuButton(text, layoutOrder)
+	local btn = Instance.new("TextButton")
+	btn.Size = UDim2.new(0, 275, 0, 46)
+	btn.BackgroundColor3 = Color3.fromRGB(28, 28, 36)
+	btn.Text = text
+	btn.TextColor3 = Color3.fromRGB(210, 210, 210)
+	btn.Font = Enum.Font.GothamSemibold
+	btn.TextSize = 12
+	btn.LayoutOrder = layoutOrder
+	btn.Parent = ContentScroll
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 6)
+	corner.Parent = btn
+	return btn
+end
+
+-- ─── 5. FIXED FEATURES & MODULE LOGIC ──────────────────────────────────
+
+-- MODULE A: Speed Changer
+local SpeedFrame = Instance.new("Frame")
+SpeedFrame.Size = UDim2.new(0, 275, 0, 46)
+SpeedFrame.BackgroundColor3 = Color3.fromRGB(28, 28, 36)
+SpeedFrame.LayoutOrder = 1
+SpeedFrame.Parent = ContentScroll
+local SFCorner = Instance.new("UICorner")
+SFCorner.CornerRadius = UDim.new(0, 6)
+SFCorner.Parent = SpeedFrame
+
+local SpeedLabel = Instance.new("TextLabel")
+SpeedLabel.Size = UDim2.new(0, 140, 1, 0)
+SpeedLabel.BackgroundTransparency = 1
+SpeedLabel.Text = "  ⚡ Run Speed Value:"
+SpeedLabel.TextColor3 = Color3.fromRGB(210, 210, 210)
+SpeedLabel.Font = Enum.Font.GothamSemibold
+SpeedLabel.TextSize = 12
+SpeedLabel.TextXAlignment = Enum.TextXAlignment.Left
+SpeedLabel.Parent = SpeedFrame
+
+local SpeedInput = Instance.new("TextBox")
+SpeedInput.Size = UDim2.new(0, 110, 0, 30)
+SpeedInput.Position = UDim2.new(1, -125, 0.5, -15)
+SpeedInput.BackgroundColor3 = Color3.fromRGB(18, 18, 22)
+SpeedInput.Text = "16"
+SpeedInput.TextColor3 = Color3.fromRGB(0, 255, 140)
+SpeedInput.Font = Enum.Font.GothamBold
+SpeedInput.TextSize = 13
+SpeedInput.Parent = SpeedFrame
+local SICorner = Instance.new("UICorner")
+SICorner.CornerRadius = UDim.new(0, 4)
+SICorner.Parent = SpeedInput
+
+local customSpeedValue = 16
+SpeedInput.FocusLost:Connect(function()
+	local newSpeed = tonumber(SpeedInput.Text)
+	if newSpeed then customSpeedValue = newSpeed else SpeedInput.Text = tostring(customSpeedValue) end
+end)
+
+RunService.RenderStepped:Connect(function()
+	pcall(function()
+		if player.Character and player.Character:FindFirstChild("Humanoid") then
+			player.Character.Humanoid.WalkSpeed = customSpeedValue
+		end
+	end)
+end)
+
+-- MODULE B: Infinite Jump
+local InfJumpBtn = createMenuButton("🦘 Infinite Jump: OFF", 2)
+local infJumpActive = false
+
+InfJumpBtn.MouseButton1Click:Connect(function()
+	infJumpActive = not infJumpActive
+	if infJumpActive then
+		InfJumpBtn.BackgroundColor3 = Color3.fromRGB(0, 130, 200)
+		InfJumpBtn.Text = "🦘 Infinite Jump: ACTIVE"
+	else
+		InfJumpBtn.BackgroundColor3 = Color3.fromRGB(28, 28, 36)
+		InfJumpBtn.Text = "🦘 Infinite Jump: OFF"
+	end
+end)
+
+UserInputService.JumpRequest:Connect(function()
+	if infJumpActive then
+		pcall(function()
+			if player.Character
